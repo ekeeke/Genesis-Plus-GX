@@ -7,6 +7,15 @@ extern int vdp_68k_irq_ack(int int_level);
 #define m68ki_cpu m68k
 #define MUL (7)
 
+/* 68K bus refresh timings (Mega Drive / Genesis specific) */
+/* On real hardware, there are distinct refresh periods for ROM vs RAM access */
+/* and 68K CPU delay varies for RAM access depending on 68K CPU access cycle. */
+/* Emulation model is simplified, with a fixed 68K CPU delay corresponding to */
+/* ROM access delay and a fixed refresh period, adjusted for timing-sensitive */
+/* games (Clue, Outrunners, Soldier of Fortune,...) & 68K benchmark test ROM. */
+#define M68K_BUS_REFRESH_PERIOD (126*MUL)
+#define M68K_BUS_REFRESH_DELAY  (2*MUL)
+
 /* ======================================================================== */
 /* ================================ INCLUDES ============================== */
 /* ======================================================================== */
@@ -302,8 +311,8 @@ void m68k_run(unsigned int cycles)
     /* 68K bus access refresh delay (Mega Drive / Genesis specific) */
     if (m68k.cycles >= m68k.refresh_cycles)
     {
-      m68k.refresh_cycles = m68k.cycles + (128*7);
-      m68k.cycles += (2*7);
+      m68k.refresh_cycles = m68k.cycles + M68K_BUS_REFRESH_PERIOD;
+      m68k.cycles += M68K_BUS_REFRESH_DELAY;
     }
 
     /* Execute instruction */
@@ -394,7 +403,7 @@ void m68k_pulse_reset(void)
   USE_CYCLES(CYC_EXCEPTION[EXCEPTION_RESET]);
 
   /* Synchronize 68k bus refresh mechanism (Mega Drive / Genesis specific) */
-  m68k.refresh_cycles = ((m68k.cycles / (128*7)) * (128*7)) + 128*7;
+  m68k.refresh_cycles = ((m68k.cycles / M68K_BUS_REFRESH_PERIOD) * M68K_BUS_REFRESH_PERIOD) + M68K_BUS_REFRESH_PERIOD;
 }
 
 void m68k_pulse_halt(void)
